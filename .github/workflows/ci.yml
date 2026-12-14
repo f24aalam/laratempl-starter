@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Check formatting
+        run: |
+          files="$(gofmt -l .)"
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files"
+            exit 1
+          fi
+      - run: go vet ./...
+      - run: go build ./...
+      - run: go test ./...
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install Laravel CLI v0.5.5
+        run: |
+          cd "$RUNNER_TEMP"
+          archive=laravel-cli-x86_64-unknown-linux-gnu.tar.xz
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/laravel/cli-releases/releases/download/v0.5.5/$archive" \
+            --output "$archive"
+          printf '%s  %s\n' d0c3a526a409e2e078c12a26f1d8df258bd4a59d35dba0bd09b63119b80d1e60 "$archive" | sha256sum --check
+          mkdir -p laravel-cli
+          tar -xJf "$archive" -C laravel-cli --strip-components=1
+          echo "$RUNNER_TEMP/laravel-cli" >> "$GITHUB_PATH"
+      - name: Test the official CLI in a fresh Laravel Go application
+        env:
+          LARATEMPL_STARTER_TEST_FRESH: '1'
+        run: go test -count=1 -run '^TestFreshApplicationCLI$' -v .
