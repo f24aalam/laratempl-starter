@@ -1,0 +1,36 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "predev": "npm run prebuild",
+        "dev": "concurrently --kill-others --names server,queue,templ,vite --prefix-colors blue,green,cyan,magenta \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:templ\" \"npm run dev:vite\"",
+        "dev:server": "go run github.com/air-verse/air@v1.67.4",
+        "dev:queue": "go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work",
+        "dev:templ": "go run . templ:watch",
+        "dev:vite": "vp dev",
+        "shadcn:bundle": "go tool shadcn-templ bundle",
+        "templ:generate": "go tool templ generate",
+        "prebuild": "npm run shadcn:bundle && npm run templ:generate",
+        "build": "vp build",
+        "check": "vp check",
+        "check:fix": "vp check --fix"
+    },
+    "dependencies": {
+        "@tailwindcss/vite": "^4.3.3",
+        "htmx.org": "^2.0.11",
+        "tailwindcss": "^4.3.3",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+    "devDependencies": {
+        "@types/node": "^22.13.5",
+        "concurrently": "^10.0.6",
+        "laravel-vite-plugin": "^3.2.0",
+        "vite-plus": "1.8.0"
+    },
+    "overrides": {
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+    "engines": {
+        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+    }
+}

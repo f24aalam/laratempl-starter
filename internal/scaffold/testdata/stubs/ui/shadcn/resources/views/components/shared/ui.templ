@@ -1,0 +1,61 @@
+package shared
+
+import (
+	"app/resources/views/components/ui/alert"
+	"app/resources/views/components/ui/icon"
+	"github.com/f24aalam/laratempl"
+)
+
+templ Heading(title, description string) {
+	<div class="space-y-1.5">
+		<h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{ title }</h1>
+		if description != "" {
+			<p class="max-w-prose text-sm leading-relaxed text-muted-foreground">{ description }</p>
+		}
+	</div>
+}
+
+templ SkipLink() {
+	<a href="#main-content" class="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
+}
+
+templ Flash() {
+	<div id="app-notifications" role="status" aria-live="polite" aria-atomic="true">
+		if message, ok := laratempl.Session[string](ctx, "status"); ok && message != "" {
+			@Success(message)
+		}
+	</div>
+}
+
+templ Success(message string) {
+	<div class="flex items-start gap-2.5 rounded-lg border border-success/25 bg-success-surface px-4 py-3 text-sm text-success">
+		@icon.Check(icon.Props{Class: "size-4 shrink-0 mt-0.5", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		<p>{ message }</p>
+	</div>
+}
+
+templ RequestError() {
+	<div data-request-error hidden class="mb-4">
+		@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+			@alert.Title() {
+				The request could not be completed 
+			}
+			@alert.Description() {
+				Try your request again. If the problem persists, reload the page. 
+			}
+		}
+	</div>
+}
+
+templ Loading(id string) {
+	<span id={ id } class="htmx-indicator text-xs text-muted-foreground" role="status">Loading…</span>
+}
+
+templ EmptyState(title, description string) {
+	<div class="grid justify-items-center gap-2 rounded-lg border border-dashed bg-background px-6 py-10 text-center">
+		@icon.Inbox(icon.Props{Class: "size-5 text-muted-foreground", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		<h2 class="text-sm font-medium">{ title }</h2>
+		<p class="max-w-xs text-sm text-muted-foreground">{ description }</p>
+		{ children... }
+	</div>
+}

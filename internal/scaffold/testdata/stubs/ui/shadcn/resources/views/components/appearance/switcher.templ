@@ -1,0 +1,16 @@
+package appearance
+
+import "app/resources/views/components/ui/icon"
+
+templ Switcher() {
+	<label data-appearance-control class="min-h-9 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm text-foreground">
+		@icon.Sun(icon.Props{Class: "size-4 dark:hidden", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		@icon.Moon(icon.Props{Class: "hidden size-4 dark:block", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		<span class="sr-only">Appearance</span>
+		<select name="appearance" data-appearance class="min-h-8 rounded-sm bg-background text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+			<option value="light">Light</option>
+			<option value="dark">Dark</option>
+			<option value="system" selected>System</option>
+		</select>
+	</label>
+}

@@ -1,1 +1,0 @@
-LaraTempl Starter scaffold distribution check.

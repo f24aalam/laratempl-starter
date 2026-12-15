@@ -1,0 +1,182 @@
+package navigation
+
+import (
+	"app/resources/views/components/ui/avatar"
+	"app/resources/views/components/ui/breadcrumb"
+	"app/resources/views/components/ui/button"
+	"app/resources/views/components/ui/dropdownmenu"
+	"app/resources/views/components/ui/icon"
+	"app/resources/views/components/ui/sheet"
+
+	"github.com/f24aalam/laratempl"
+)
+
+templ Brand(route string) {
+	<a data-sidebar-link href={ laratempl.Route(ctx, route) } class="inline-flex min-h-10 items-center gap-2.5 rounded-md font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+		<span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+			@icon.Layers(icon.Props{Class: "size-4"})
+		</span>
+		<span data-sidebar-label>LaraTempl</span>
+	</a>
+}
+
+templ Groups(groups []Group) {
+	<nav aria-label="Primary">
+		<div class="grid gap-6">
+			for _, group := range groups {
+				<div class="space-y-1.5">
+					<p data-sidebar-label class="px-2.5 text-xs font-medium text-muted-foreground">{ group.Label }</p>
+					<ul aria-label={ group.Label } class="space-y-1">
+						for _, item := range group.Items {
+							@NavItem(item)
+						}
+					</ul>
+				</div>
+			}
+		</div>
+	</nav>
+}
+
+templ NavItem(item Item) {
+	{{
+		patterns := item.Match
+		if len(patterns) == 0 {
+			patterns = []string{item.Route}
+		}
+		current := laratempl.RouteIs(ctx, patterns...)
+	}}
+	<li>
+		<a
+			href={ laratempl.Route(ctx, item.Route) }
+			data-sidebar-link
+			title={ item.Label }
+			if current {
+				aria-current="page"
+			}
+			class="flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
+		>
+			if item.Icon != nil {
+				@item.Icon(icon.Props{Class: "size-4 shrink-0", Attributes: templ.Attributes{"aria-hidden": "true"}})
+			}
+			<span data-sidebar-label>{ item.Label }</span>
+		</a>
+		if len(item.Children) > 0 {
+			<ul class="mt-1 ml-4 space-y-1 border-l pl-2">
+				for _, child := range item.Children {
+					@NavItem(child)
+				}
+			</ul>
+		}
+	</li>
+}
+
+templ Sidebar(home string, groups []Group) {
+	<aside id="app-sidebar" class="sticky top-0 hidden h-dvh flex-col gap-8 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-4 text-sidebar-foreground lg:flex">
+		<div class="px-1">
+			@Brand(home)
+		</div>
+		@Groups(groups)
+	</aside>
+}
+
+templ MobileNavigation(home string, groups []Group) {
+	@sheet.Sheet(sheet.Props{ID: "mobile-navigation"}) {
+		{{ attrs := sheet.Trigger(ctx) }}
+		{{ attrs["aria-label"] = "Open navigation" }}
+		{{ attrs["data-mobile-toggle"] = "" }}
+		@button.Button(button.Props{Variant: button.VariantGhost, Size: button.SizeIcon, Attributes: attrs}) {
+			@icon.Menu(icon.Props{Attributes: templ.Attributes{"aria-hidden": "true"}})
+		}
+		@sheet.Content(sheet.ContentProps{Side: sheet.SideLeft, Class: "w-[min(85vw,20rem)] max-w-none bg-sidebar text-sidebar-foreground"}) {
+			@sheet.Header(sheet.HeaderProps{Class: "border-b border-sidebar-border px-5 py-5"}) {
+				@sheet.Title() {
+					Navigation 
+				}
+				@sheet.Description(sheet.DescriptionProps{Class: "sr-only"}) {
+					Browse LaraTempl pages. 
+				}
+				@Brand(home)
+			}
+			<div class="min-h-0 flex-1 overflow-y-auto p-5">
+				@Groups(groups)
+			</div>
+		}
+	}
+}
+
+templ Breadcrumbs(crumbs []Crumb) {
+	if len(crumbs) > 0 {
+		@breadcrumb.Breadcrumb() {
+			@breadcrumb.List() {
+				for index, crumb := range crumbs {
+					if index > 0 {
+						@breadcrumb.Separator()
+					}
+					@breadcrumb.Item() {
+						if crumb.Route == "" {
+							@breadcrumb.Page() {
+								{ crumb.Label }
+							}
+						} else {
+							{{
+								link, err := laratempl.Route(ctx, crumb.Route)
+								if err != nil {
+									return err
+								}
+							}}
+							@breadcrumb.Link(breadcrumb.LinkProps{Href: string(link)}) {
+								{ crumb.Label }
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+templ UserMenu(user User) {
+	@dropdownmenu.DropdownMenu() {
+		{{ attrs := dropdownmenu.Trigger(ctx) }}
+		{{ attrs["aria-label"] = "User menu for " + user.Name }}
+		@button.Button(button.Props{Variant: button.VariantGhost, Class: "min-h-10 gap-2 px-1.5 sm:px-2", Attributes: attrs}) {
+			@avatar.Avatar() {
+				@avatar.Fallback() {
+					{ user.Initials }
+				}
+			}
+			<span class="hidden text-sm sm:inline">{ user.Name }</span>
+			@icon.ChevronDown(icon.Props{Class: "hidden size-4 text-muted-foreground sm:block", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		}
+		@dropdownmenu.Content(dropdownmenu.ContentProps{Align: dropdownmenu.AlignEnd, Class: "w-64"}) {
+			@dropdownmenu.Label() {
+				<span class="block font-semibold">{ user.Name }</span>
+				<span class="block text-xs font-normal text-muted-foreground">{ user.Email }</span>
+			}
+			@dropdownmenu.Separator()
+			{{
+				settings, err := laratempl.Route(ctx, "profile.edit")
+				if err != nil {
+					return err
+				}
+			}}
+			@dropdownmenu.Item(dropdownmenu.ItemProps{Href: string(settings), Class: "gap-2"}) {
+				@icon.Settings(icon.Props{Class: "size-4", Attributes: templ.Attributes{"aria-hidden": "true"}})
+				Settings
+			}
+			<form
+				method="post"
+				action={ laratempl.Route(ctx, "logout") }
+				hx-post={ laratempl.Route(ctx, "logout") }
+				hx-disabled-elt="find button[type='submit']"
+				class="p-1"
+			>
+				@laratempl.CSRF()
+				<button type="submit" role="menuitem" data-slot="dropdown-menu-item" class="cn-dropdown-menu-item flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm">
+					@icon.LogOut(icon.Props{Class: "size-4", Attributes: templ.Attributes{"aria-hidden": "true"}})
+					Log out
+				</button>
+			</form>
+		}
+	}
+}

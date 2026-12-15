@@ -1,0 +1,52 @@
+package layouts
+
+import (
+	"app/resources/views/components/appearance"
+	"app/resources/views/components/navigation"
+	"app/resources/views/components/shared"
+	"app/resources/views/components/ui/card"
+	"github.com/f24aalam/laratempl"
+)
+
+type GuestProps struct {
+	Title       string
+	Heading     string
+	Description string
+	HomeRoute   string
+	FooterLabel string
+}
+
+templ Guest(props GuestProps) {
+	@Base(props.Title) {
+		@shared.SkipLink()
+		<div class="grid min-h-svh grid-rows-[auto_1fr_auto]">
+			<header class="flex items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-5">
+				@navigation.Brand(props.HomeRoute)
+				@appearance.Switcher()
+			</header>
+			<main id="main-content" tabindex="-1" class="grid place-items-center px-4 py-10 sm:px-8">
+				<div class="w-full max-w-md space-y-4">
+					@shared.RequestError()
+					@shared.Flash()
+					@card.Card(card.Props{Class: "bg-card p-5 shadow-sm sm:p-7"}) {
+						if props.Heading != "" {
+							@shared.Heading(props.Heading, props.Description)
+						} else if props.Description != "" {
+							<p class="text-sm text-muted-foreground">{ props.Description }</p>
+						}
+						{ children... }
+					}
+				</div>
+			</main>
+			<footer class="px-4 pt-3 pb-6 text-center text-sm sm:px-8">
+				<a href={ laratempl.Route(ctx, props.HomeRoute) } class="rounded-sm text-muted-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+					if props.FooterLabel != "" {
+						{ props.FooterLabel }
+					} else {
+						Back to workspace
+					}
+				</a>
+			</footer>
+		</div>
+	}
+}

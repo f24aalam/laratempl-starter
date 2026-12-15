@@ -1,7 +1,6 @@
 package installer
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -77,13 +76,13 @@ func TestFrameworkCompatibility(t *testing.T) {
 	}
 }
 
-func TestEmbeddedScaffold(t *testing.T) {
-	data, err := fs.ReadFile(stubs, "stubs/embed-check.txt")
-	if err != nil {
-		t.Fatal(err)
+func TestEmbeddedDefaults(t *testing.T) {
+	data, ok := defaultFile("bootstrap/app.go")
+	if !ok {
+		t.Fatal("default bootstrap is not embedded")
 	}
-	if got, want := string(data), "LaraTempl Starter scaffold distribution check.\n"; got != want {
-		t.Fatalf("embedded scaffold = %q, want %q", got, want)
+	if !strings.Contains(string(data), "func Options() laravel.Options") {
+		t.Fatalf("embedded default looks wrong:\n%s", data)
 	}
 }
 

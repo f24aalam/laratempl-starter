@@ -1,0 +1,20 @@
+package pages
+
+import "app/resources/views/components/navigation"
+import "app/resources/views/components/shared"
+import "app/resources/views/layouts"
+
+import "github.com/f24aalam/laratempl"
+
+templ Dashboard(name string) {
+	@layouts.App(appLayout("Dashboard", []navigation.Crumb{{Label: "Dashboard"}})) {
+		@shared.Heading("Dashboard", "Signed in as "+name+".")
+		<div class="max-w-2xl space-y-3 text-sm leading-relaxed text-muted-foreground">
+			<p>This is the home page for a signed-in user. Replace it with the first screen your application should show.</p>
+			<p>
+				<a href={ laratempl.Route(ctx, "profile.edit") } class="font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Profile settings</a>
+				 hold the account name, email, password, and appearance.
+			</p>
+		</div>
+	}
+}

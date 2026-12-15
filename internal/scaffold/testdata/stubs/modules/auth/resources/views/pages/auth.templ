@@ -1,0 +1,233 @@
+package pages
+
+import (
+	"app/resources/views/components/forms"
+	"app/resources/views/components/shared"
+	"app/resources/views/components/ui/button"
+	"app/resources/views/components/ui/checkbox"
+	"app/resources/views/components/ui/input"
+	"app/resources/views/components/ui/label"
+	"app/resources/views/layouts"
+
+	"github.com/f24aalam/laratempl"
+)
+
+func authGuest(title, heading, description string) layouts.GuestProps {
+	return layouts.GuestProps{
+		Title:       title + " · LaraTempl",
+		Heading:     heading,
+		Description: description,
+		HomeRoute:   "home",
+		FooterLabel: "Back to home",
+	}
+}
+
+func remembered(value string) bool {
+	return value == "true" || value == "on" || value == "1"
+}
+
+templ authForm(id, route string) {
+	<form
+		id={ id }
+		method="post"
+		action={ laratempl.Route(ctx, route) }
+		hx-post={ laratempl.Route(ctx, route) }
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-disabled-elt="find button[type='submit']"
+		hx-indicator={ "#" + id + "-progress" }
+		data-focus-validation
+		class="grid gap-5"
+	>
+		{ children... }
+	</form>
+}
+
+templ authChoice(prompt, route, label string) {
+	<p class="text-center text-sm text-muted-foreground">
+		{ prompt }
+		<a href={ laratempl.Route(ctx, route) } class="font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{ label }</a>
+	</p>
+}
+
+templ LoginPage() {
+	@layouts.Guest(authGuest("Log in", "Log in", "Use the email address and password for your account.")) {
+		@LoginForm(laratempl.Old(ctx, "email"), remembered(laratempl.Old(ctx, "remember")))
+	}
+}
+
+templ LoginForm(email string, remember bool) {
+	@authForm("login-form", "login") {
+		@laratempl.CSRF()
+		@forms.Field("login-email", "email", "Email address") {
+			@input.Input(input.Props{
+				ID: "login-email", Name: "email", Type: "email", Value: email, Placeholder: "name@example.com",
+				Attributes: forms.ErrorAttributes(ctx, "login-email", "email", templ.Attributes{"autocomplete": "username"}),
+			})
+		}
+		@forms.Field("login-password", "password", "Password") {
+			@forms.Password("login-password", "password", "current-password")
+		}
+		<div class="flex items-center justify-between gap-3">
+			<div class="flex items-center gap-2">
+				@checkbox.Checkbox(checkbox.Props{ID: "remember", Name: "remember", DefaultChecked: remember})
+				@label.Label(label.Props{For: "remember", Class: "font-normal"}) {
+					Remember me
+				}
+			</div>
+			<a href={ laratempl.Route(ctx, "password.request") } class="text-sm text-muted-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Forgot password?</a>
+		</div>
+		<div class="grid gap-2">
+			@button.Button(button.Props{Type: button.TypeSubmit, Class: "min-h-10 w-full"}) {
+				Log in
+			}
+			@shared.Loading("login-form-progress")
+		</div>
+		@authChoice("Need an account?", "register", "Create one")
+	}
+}
+
+templ RegisterPage() {
+	@layouts.Guest(authGuest("Create account", "Create an account", "Choose a name, email address, and password.")) {
+		@RegisterForm(laratempl.Old(ctx, "name"), laratempl.Old(ctx, "email"))
+	}
+}
+
+templ RegisterForm(name, email string) {
+	@authForm("register-form", "register") {
+		@laratempl.CSRF()
+		@forms.Field("register-name", "name", "Name") {
+			@input.Input(input.Props{
+				ID: "register-name", Name: "name", Type: "text", Value: name,
+				Attributes: forms.ErrorAttributes(ctx, "register-name", "name", templ.Attributes{"autocomplete": "name"}),
+			})
+		}
+		@forms.Field("register-email", "email", "Email address") {
+			@input.Input(input.Props{
+				ID: "register-email", Name: "email", Type: "email", Value: email, Placeholder: "name@example.com",
+				Attributes: forms.ErrorAttributes(ctx, "register-email", "email", templ.Attributes{"autocomplete": "email"}),
+			})
+		}
+		@forms.Field("register-password", "password", "Password") {
+			@forms.Password("register-password", "password", "new-password")
+		}
+		@forms.Field("register-password-confirmation", "password_confirmation", "Confirm password") {
+			@forms.Password("register-password-confirmation", "password_confirmation", "new-password")
+		}
+		<div class="grid gap-2">
+			@button.Button(button.Props{Type: button.TypeSubmit, Class: "min-h-10 w-full"}) {
+				Create account
+			}
+			@shared.Loading("register-form-progress")
+		</div>
+		@authChoice("Already have an account?", "login", "Log in")
+	}
+}
+
+templ ForgotPasswordPage() {
+	@layouts.Guest(authGuest("Forgot password", "Forgot your password?", "Enter your email address and we will send a reset link if an account exists.")) {
+		@ForgotPasswordForm(laratempl.Old(ctx, "email"))
+	}
+}
+
+templ ForgotPasswordForm(email string) {
+	@authForm("forgot-form", "password.email") {
+		@laratempl.CSRF()
+		@forms.Field("forgot-email", "email", "Email address") {
+			@input.Input(input.Props{
+				ID: "forgot-email", Name: "email", Type: "email", Value: email, Placeholder: "name@example.com",
+				Attributes: forms.ErrorAttributes(ctx, "forgot-email", "email", templ.Attributes{"autocomplete": "username"}),
+			})
+		}
+		<div class="grid gap-2">
+			@button.Button(button.Props{Type: button.TypeSubmit, Class: "min-h-10 w-full"}) {
+				Email reset link
+			}
+			@shared.Loading("forgot-form-progress")
+		</div>
+		@authChoice("Remembered it?", "login", "Log in")
+	}
+}
+
+templ ForgotPasswordResult(email, status string) {
+	@ForgotPasswordForm(email)
+	<div id="app-notifications" hx-swap-oob="innerHTML">
+		@shared.Success(status)
+	</div>
+}
+
+templ ResetPasswordPage(token, email string) {
+	@layouts.Guest(authGuest("Reset password", "Choose a new password", "This reset link can be used once.")) {
+		@ResetPasswordForm(token, email)
+	}
+}
+
+templ ResetPasswordForm(token, email string) {
+	@authForm("reset-form", "password.update") {
+		@laratempl.CSRF()
+		<input type="hidden" name="token" value={ token }/>
+		@forms.Field("reset-email", "email", "Email address") {
+			@input.Input(input.Props{
+				ID: "reset-email", Name: "email", Type: "email", Value: email, ReadOnly: true,
+				Attributes: forms.ErrorAttributes(ctx, "reset-email", "email", templ.Attributes{"autocomplete": "username"}),
+			})
+		}
+		@forms.Field("reset-password", "password", "New password") {
+			@forms.Password("reset-password", "password", "new-password")
+		}
+		@forms.Field("reset-password-confirmation", "password_confirmation", "Confirm password") {
+			@forms.Password("reset-password-confirmation", "password_confirmation", "new-password")
+		}
+		<div class="grid gap-2">
+			@button.Button(button.Props{Type: button.TypeSubmit, Class: "min-h-10 w-full"}) {
+				Reset password
+			}
+			@shared.Loading("reset-form-progress")
+		</div>
+	}
+}
+
+templ ResetLinkExpired() {
+	@layouts.Guest(authGuest("Reset password", "This reset link is not valid", "The link may have expired or already been used. Request a new one.")) {
+		if message := laratempl.Error(ctx, "email"); message != "" {
+			<p class="text-sm text-destructive">{ message }</p>
+		}
+		@authChoice("Need a new link?", "password.request", "Forgot password")
+	}
+}
+
+templ VerifyEmailPage(email string) {
+	@layouts.Guest(authGuest("Verify email", "Check your email", "Open the verification link we sent to "+email+".")) {
+		@VerifyEmailForm(email)
+		@LogoutButton()
+	}
+}
+
+templ VerifyEmailForm(email string) {
+	@authForm("verify-form", "verification.send") {
+		@laratempl.CSRF()
+		<p class="text-sm text-muted-foreground">The link expires in 60 minutes and only works for { email }.</p>
+		<div class="grid gap-2">
+			@button.Button(button.Props{Type: button.TypeSubmit, Class: "min-h-10 w-full"}) {
+				Resend verification email
+			}
+			@shared.Loading("verify-form-progress")
+		</div>
+	}
+}
+
+templ LogoutButton() {
+	<form method="post" action={ laratempl.Route(ctx, "logout") } hx-post={ laratempl.Route(ctx, "logout") } hx-disabled-elt="find button[type='submit']" class="mt-5">
+		@laratempl.CSRF()
+		@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline, Class: "min-h-10 w-full"}) {
+			Log out
+		}
+	</form>
+}
+
+templ VerifyEmailResult(email, status string) {
+	@VerifyEmailForm(email)
+	<div id="app-notifications" hx-swap-oob="innerHTML">
+		@shared.Success(status)
+	</div>
+}

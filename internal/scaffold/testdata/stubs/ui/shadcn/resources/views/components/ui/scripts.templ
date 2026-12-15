@@ -1,0 +1,9 @@
+package ui
+
+import "github.com/f24aalam/laratempl"
+
+// Scripts renders the one script tag that loads the component JS bundle.
+// Render it once in the layout <head>. The URL comes from scripts_bundle.go.
+templ Scripts() {
+	<script defer nonce={ laratempl.CSPNonce(ctx) } src={ bundleSrc }></script>
+}

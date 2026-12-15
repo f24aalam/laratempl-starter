@@ -44,4 +44,4 @@ jobs:
       - name: Test the official CLI in a fresh Laravel Go application
         env:
           LARATEMPL_STARTER_TEST_FRESH: '1'
-        run: go test -count=1 -run '^TestFreshApplicationCLI$' -v .
+        run: go test -count=1 -run '^TestFreshApplicationDryRun$' -v .

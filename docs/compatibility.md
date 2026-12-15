@@ -1,37 +1,143 @@
-# Phase 1 compatibility notes
+# Compatibility notes
+
+These notes record the APIs, versions, and upstream behavior verified for the Phase 6 installer. They supplement the [Phase 6 report](phase-6.md).
+
+## Verified dependency baseline
+
+Checked at the start of Phase 6, with no newer stable release available for any component:
+
+| Component | Version | Notes |
+| --- | --- | --- |
+| Go | 1.27.5 | `go.mod` minimum and the toolchain used for verification |
+| Laravel Go | v0.3.0 | Stable v0.3.x is accepted by the eligibility check |
+| Official Laravel CLI | v0.5.5 | Creates the app, forwards commands, and returns exit status |
+| LaraTempl | v0.1.1 | Includes the `RenderWithErrors` API used by the scaffold |
+| templ | v0.3.1118 | Go tool dependency recorded in the generated app |
+| shadcn-templ | v2.0.2 | Go tool dependency; bundles component scripts at install time |
+| Node.js / npm | 22.24.0 / 10.9.9 | Node 25.2.1 fails the template's engine range |
+| Tailwind CSS / Vite | 4.3.3 / Vite Plus 1.8.0 | Carried by the generated `package.json` |
+| HTMX | 2.0.11 | Loaded by the generated browser entry |
 
 ## Package and command lifecycle
 
-The application adds `laratemplstarter.New()` to `laravel.Options.Packages`. Laravel calls `Register(*laravel.Registrar) error` during application construction and can call it again when collecting migrations. The registrar adds the command that implements `Name`, `Description`, and `Run(context.Context, *console.Console) error`. Application commands may override package commands with the same name. Starter registration only adds the command. [Package source at v0.3.0](https://github.com/laravel/go-framework/blob/v0.3.0/package.go), [console source at v0.3.0](https://github.com/laravel/go-framework/blob/v0.3.0/command.go)
+The application adds `laratemplstarter.New()` to `laravel.Options.Packages`. Laravel calls `Register(*laravel.Registrar)` while constructing the application and may call it again while collecting metadata. Registration only adds the command, so it is deterministic and safe to repeat.
 
-The official CLI finds the application from its root or a subdirectory, compiles it, and forwards the command and exit status. App build or boot failures prevent the eligibility command from running. The CLI may update its own local build output. The starter command itself reads the project manifest and checks file metadata. [Laravel CLI command forwarding](https://github.com/laravel/cli#running-application-commands), [CLI v0.5.5](https://github.com/laravel/cli-releases/releases/tag/v0.5.5)
+The command implements `Name`, `Description`, `Flags(*flag.FlagSet)`, and `Run(context.Context, *console.Console)`. It uses Laravel Go's native console types directly: `Line`, `Linef`, `Step`, `Info`, `Success`, `Warn`, `Error`, `Verbose`, `Confirm`, and `Paint`. No Cobra command tree, Bubble Tea program, or separate CLI is introduced.
 
-The command uses Laravel's `config.Root()` to find the nearest Go module, then checks `go.mod`, `main.go`, and `bootstrap/app.go`. Custom layouts outside these conventions are outside Phase 1's eligibility check. The version check uses the linked framework's `laravel.Version` so it reflects the framework executing the command, even if Go selected a different version from the one declared in the application's `go.mod`. It does not certify custom replacements or forks. The check allows stable v0.3.x releases. v0.3.0 is the verified baseline. [Application release v0.3.0](https://github.com/laravel/go/releases/tag/v0.3.0), [framework root discovery](https://github.com/laravel/go-framework/blob/v0.3.0/config/env.go)
+The console API has no structured progress component that fits the installer's staged output, so staged `Step`/`Info` messages are used. This is a presentation limitation, not a functional one.
 
-## Embedding
+With `-n`, the Laravel CLI clears `Console.Input` (`c.Input = nil`). The installer treats that as unattended mode: it never prompts, and unresolved conflicts fail the command with exit status 1. `--force` is the unattended way to replace conflicts.
 
-`internal/installer/stubs.go` embeds the `stubs` directory in an `embed.FS` at compile time. A unit test reads the embedded sample through `io/fs`. Publishing app files and handling conflicts belong to a later phase. [Go embed documentation](https://pkg.go.dev/embed)
+`config.Root()` finds the nearest Go module, so the command works from the application root or any subdirectory. The official CLI compiles the application before forwarding a command; an application that does not build cannot run the installer.
 
-## Authentication for later phases
+## Embedded scaffold architecture
 
-Laravel Go v0.3.0 supplies a typed session guard, the `auth.Authenticatable` user contract, credential checks and session login through `auth.Attempt` and `auth.Login`, logout through `auth.Logout`, and route middleware. Its password reset and signed email verification helpers handle token and link workflows. The fresh application provides a user model and migration. The generated application will own the registration and profile handlers, routes, forms, validation rendering, and the mail delivery configuration. [Authentication](https://laravel.com/go/docs/authentication), [password reset](https://laravel.com/go/docs/passwords), [email verification](https://laravel.com/go/docs/verification)
+The scaffold is embedded with `//go:embed all:testdata/stubs`. The directory name keeps test fixtures and embedded data separate from Go's ordinary `internal` packages while remaining part of the module.
 
-## Dependency baseline
+Files are grouped by ownership rather than by destination:
 
-| Component | Phase 1 status |
-| --- | --- |
-| Go | Module minimum and verified toolchain are 1.27.5 |
-| Laravel Go | Pinned to `go.laravel.com v0.3.0` |
-| Official Laravel CLI | v0.5.5 verified for app creation and package command forwarding |
-| LaraTempl and templ | LaraTempl v0.1.0 pairs with Laravel Go v0.3.0 and templ v0.3.1118. It exposes `Render` for Laravel responses, request and form helpers, `Vite`, and optional native templ commands through `New()`. [LaraTempl v0.1.0](https://github.com/f24aalam/laratempl/tree/v0.1.0) |
-| shadcn-templ | v2.0.2 is a candidate for the scaffold. Its Go 1.26 and templ v0.3.1100 minimums fit the LaraTempl toolchain. [shadcn-templ v2.0.2 module](https://github.com/axadrn/shadcn-templ/blob/v2.0.2/go.mod) |
-| Vite, Tailwind, and HTMX | The Laravel Go v0.3.0 app template uses Vite Plus 1.8.0 and Tailwind CSS v4.3.3 or compatible. HTMX v2.0.11 is a candidate for the generated JavaScript entry. [Fresh app manifest](https://github.com/laravel/go/blob/v0.3.0/package.json), [HTMX installation](https://htmx.org/docs/#installing) |
+```
+testdata/stubs/
+  core/                 shared HTMX helpers
+  ui/shadcn/            shadcn components, CSS, JS, manifests, Vite config
+  modules/auth/         authentication handlers, model, guard, pages, tests
+  modules/admin/        layouts and navigation
+  modules/settings/     settings handlers, pages, tests
+  scaffolds/app/        welcome/dashboard handlers, routes, pages, tests
+```
 
-LaraTempl and the frontend tools are planned dependencies of generated applications. Phase 1 depends directly on Laravel Go for integration and `golang.org/x/mod` for parsing module manifests and framework version syntax.
+A scaffold definition lists its groups; publishing strips the group prefix and writes each file relative to the application root. Duplicate destinations across groups are rejected at build/test time.
 
-## Open integration decisions
+`scripts/sync-stubs.go` refreshes the tree from the verified playground. It refuses generated `*_templ.go` and `scripts_bundle.go` files and the development-only `handlers/uipreview` package. It also rewrites the published `routes/web.go` with a Go AST pass that removes the `/preview` routes and the preview handler import, so the application never links preview code.
 
-- The upstream app's Vite config has a React entry and Inertia plugin. A later scaffold needs to establish how to replace those entries with templ pages, a vanilla JavaScript entry and HTMX, and continue using Laravel's native Vite hot file and manifest. Final frontend pins depend on that build test. [Fresh app Vite config](https://github.com/laravel/go/blob/v0.3.0/vite.config.ts), [Laravel Go Vite](https://laravel.com/go/docs/vite)
-- shadcn-templ's documented copy workflow creates `components.json`, Go component sources, helpers, theme CSS, and a browser script bundle for components that need JavaScript. Its standalone setup documents Tailwind v4.1+ and the Tailwind CLI. With Vite in the starter stack, the scaffold still needs to verify CSS source discovery and choose how to serve component scripts and preserve them across HTMX swaps. [shadcn-templ installation](https://shadcn-templ.com/docs/installation)
-- The official CLI compiles the application before it forwards commands. Verify when the scaffold generates `*_templ.go` and how it will coexist with `laravel dev`. Prefer upstream tools and documented APIs for the generated workflow. [LaraTempl CLI limitations](https://github.com/f24aalam/laratempl/blob/v0.1.0/docs/limitations.md)
-- Decide how scaffolding handles existing user edits and how it removes the starter registration after installation. Generated application code should build without the starter as a runtime dependency.
+Generated files are rebuilt during installation:
+
+- `go tool shadcn-templ bundle` writes the component script bundle.
+- `go tool templ generate` writes `*_templ.go`.
+- `npm run build` writes `public/build`.
+
+## Module path substitution
+
+Fresh Laravel Go applications use the module path `app`, but applications may rename their module. The installer rewrites only import declarations and shadcn aliases:
+
+- Go files: parsed with `go/parser`; only import paths equal to `app` or prefixed with `app/` are rewritten, then `go/format` prints the file.
+- templ files: only quoted paths inside the Go import declaration are rewritten; template markup that contains `app/...` is untouched.
+- `components.json`: the `components` and `utils` aliases are rewritten.
+
+The inverse transformation canonicalizes an application file back to the playground module path. This allows default-file comparison after a module rename without treating every import as a developer change.
+
+Dotless module names such as `app` are accepted even though `golang.org/x/mod/module.CheckPath` rejects them, because Go permits a main module without a dot in its first element.
+
+## Bootstrap editing
+
+`bootstrap/app.go` is edited as a Go syntax tree, not by text replacement:
+
+- Removes the `Views` option and its `resources` import.
+- Removes the default `inertia.Middleware` registration and its import.
+- Removes the now-unused `share` helper and, when nothing else uses it, the `go.laravel.com/web` import.
+- Adds the LaraTempl import and appends `laratempl.New()` to the existing `Packages` slice, creating the field or slice when needed.
+- Preserves every other package registration and option.
+- Is idempotent: a second run produces identical bytes.
+
+Import removal is deliberately targeted. Deriving a package's local name from an import path is unsafe for hyphenated modules (`github.com/f24aalam/laratempl-starter` declares package `laratemplstarter`) and versioned modules (`.../v2`). The installer removes only the exact paths its edits make unused, and only removes `go.laravel.com/web` after confirming that no selector refers to its local name.
+
+## Planning, conflicts, and removals
+
+The installer builds a plan before touching the application. Each path is classified as:
+
+- **create** — no destination exists.
+- **replace-default** — the destination still matches a known Laravel Go default.
+- **modify** — a structural edit such as `bootstrap/app.go`.
+- **keep** — the destination already has the desired content.
+- **remove** — an obsolete default frontend file or generated build directory.
+- **conflict** — a developer-owned change that is not overwritten without `--force` or interactive confirmation.
+
+Known defaults are embedded under `internal/installer/testdata/defaults`. npm manifests are compared with the top-level package name removed, because Laravel Go names `package.json` and `package-lock.json` after the application directory. The installer writes the application's package name into the published manifests instead of leaving the playground name.
+
+Removal covers the React/Inertia entry points, pages, SSR output, `tsconfig.json`, `resources/resources.go`, `resources/views/app.html`, and generated build/hot files. A file is removed only when it matches the known default; a modified file becomes a conflict. Nonempty `bootstrap/ssr` and `public/build` directories require confirmation or `--force`. Removal journals every file first.
+
+`.env`, application keys, database configuration, migrations, and Git metadata are never written.
+
+## Execution, rollback, and state
+
+Execution order:
+
+1. Remove obsolete default files.
+2. Publish scaffold files by ownership group.
+3. `go get` LaraTempl, templ, and tailwind-merge.
+4. `go get -tool` templ and shadcn-templ.
+5. `go tool shadcn-templ bundle`.
+6. `go tool templ generate`.
+7. `go mod tidy`.
+8. `npm ci`.
+9. `npm run build`.
+10. `go build ./...`.
+11. Write `.laratempl-starter.json`.
+
+Original contents and modes are journaled before each write or removal. Generated files that exist before installation are snapshotted. On failure, the journal restores originals, deletes files created by the installation, removes empty directories it created, and deletes generated output that did not exist before. `go.mod` and `go.sum` are preserved before Go commands run.
+
+External effects are reported but not reversible: Go module downloads and caches, npm caches, and `node_modules`.
+
+Installed state is a small JSON marker at the application root. No installer state is stored in the database. A marker short-circuits a repeated installation.
+
+## Frontend workflow
+
+The generated `package.json` carries the verified playground scripts:
+
+- `predev`/`prebuild` run the shadcn-templ bundle and templ generation.
+- `dev` runs the application server through Air, a queue worker, the templ watcher, and Vite concurrently.
+- `build` runs the Vite production build.
+
+`laravel dev` executes the `dev` script, so templates and component scripts stay current while developing. No permanent development server is started by the installer.
+
+## Node.js engine range
+
+The Laravel Go template and the generated manifest require Node `^22.18.0 || ^24.11.0 || >=26.0.0`. Node 25 is outside the range even though it is newer than 24. The installer checks the running Node version before planning and reports an actionable error. Verification used Node 22.24.0 because the workstation's default Node 25.2.1 is unsupported.
+
+## HTMX bundler warning
+
+The production Vite build emits a Rolldown warning for `node_modules/htmx.org/dist/htmx.esm.js`: `eval` is used inside HTMX. The generated entry initializes HTMX with `allowEval: false`, so HTMX does not evaluate attribute expressions. The warning comes from a third-party package and is not patched; it does not fail the build.
+
+## LaraTempl release dependency
+
+The scaffold pins [LaraTempl v0.1.1](https://github.com/f24aalam/laratempl/releases/tag/v0.1.1) for `RenderWithErrors`. The full installation test exercises the tagged module without a local LaraTempl replacement.

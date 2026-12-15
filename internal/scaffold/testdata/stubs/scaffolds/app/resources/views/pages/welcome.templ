@@ -1,0 +1,41 @@
+package pages
+
+import "app/models"
+import "app/resources/views/components/appearance"
+import "app/resources/views/components/navigation"
+import "app/resources/views/components/shared"
+import "app/resources/views/layouts"
+
+import "github.com/f24aalam/laratempl"
+
+templ Welcome() {
+	@layouts.Base("LaraTempl") {
+		@shared.SkipLink()
+		<div class="grid min-h-svh grid-rows-[auto_1fr]">
+			<header class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-5">
+				@navigation.Brand("home")
+				<div class="flex flex-wrap items-center gap-2 sm:gap-3">
+					@appearance.Switcher()
+					if _, ok := laratempl.User[models.User](ctx); ok {
+						<a href={ laratempl.Route(ctx, "dashboard") } class="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Dashboard</a>
+					} else {
+						<a href={ laratempl.Route(ctx, "login") } class="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Log in</a>
+						<a href={ laratempl.Route(ctx, "register") } class="inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Create an account</a>
+					}
+				</div>
+			</header>
+			<main id="main-content" tabindex="-1" class="mx-auto flex w-full max-w-3xl flex-col justify-center gap-6 px-4 py-16">
+				@shared.RequestError()
+				@shared.Flash()
+				<div class="space-y-3">
+					<h1 class="text-4xl font-semibold tracking-tight">LaraTempl</h1>
+					if user, ok := laratempl.User[models.User](ctx); ok {
+						<p class="max-w-xl text-muted-foreground">Signed in as { user.Name }. The dashboard is the starting point for this application.</p>
+					} else {
+						<p class="max-w-xl text-muted-foreground">A starting point for a Laravel Go application. Create an account, then build from the dashboard.</p>
+					}
+				</div>
+			</main>
+		</div>
+	}
+}

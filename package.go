@@ -17,6 +17,6 @@ func New() laravel.Package {
 }
 
 func (starter) Register(registrar *laravel.Registrar) error {
-	registrar.Commands(commands.Install{})
+	registrar.Commands(&commands.Install{})
 	return nil
 }

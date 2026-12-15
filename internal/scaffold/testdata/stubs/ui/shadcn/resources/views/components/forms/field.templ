@@ -1,0 +1,37 @@
+package forms
+
+import (
+	"context"
+	"maps"
+
+	"app/resources/views/components/ui/label"
+	"github.com/f24aalam/laratempl"
+)
+
+templ Field(id, name, title string) {
+	<div class="grid gap-2">
+		@label.Label(label.Props{For: id}) {
+			{ title }
+		}
+		{ children... }
+		if message := laratempl.Error(ctx, name); message != "" {
+			<p id={ id + "-error" } data-field={ name } class="text-sm text-destructive">{ message }</p>
+		}
+	</div>
+}
+
+func ErrorAttributes(ctx context.Context, id, name string, attrs templ.Attributes) templ.Attributes {
+	if !laratempl.HasError(ctx, name) {
+		return attrs
+	}
+
+	result := make(templ.Attributes, len(attrs)+2)
+	maps.Copy(result, attrs)
+	result["aria-invalid"] = "true"
+	if existing, ok := result["aria-describedby"].(string); ok && existing != "" {
+		result["aria-describedby"] = existing + " " + id + "-error"
+	} else {
+		result["aria-describedby"] = id + "-error"
+	}
+	return result
+}

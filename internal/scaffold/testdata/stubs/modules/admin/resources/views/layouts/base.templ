@@ -1,0 +1,27 @@
+package layouts
+
+import (
+	"app/resources/views/components/ui"
+
+	"github.com/f24aalam/laratempl"
+)
+
+templ Base(title string) {
+	<!DOCTYPE html>
+	<html lang="en" class="style-vega">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			if request, ok := laratempl.Request(ctx); ok && request.HasSession() {
+				<meta name="csrf-token" content={ request.Session().Token() }/>
+			}
+			<title>{ title }</title>
+			<script src="/assets/appearance.js" nonce={ laratempl.CSPNonce(ctx) }></script>
+			@laratempl.Vite("resources/css/app.css", "resources/js/app.js")
+			@ui.Scripts()
+		</head>
+		<body hx-history="false" class="min-h-svh bg-background font-sans text-foreground antialiased">
+			{ children... }
+		</body>
+	</html>
+}
