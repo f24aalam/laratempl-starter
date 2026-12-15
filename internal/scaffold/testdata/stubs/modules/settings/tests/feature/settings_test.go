@@ -78,8 +78,11 @@ func TestEmailChangeRequiresPasswordAndReverification(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	client.Get("/settings/profile").AssertOK().AssertDontSeeHTML(`id="profile-current-password"`)
 	client.From("/settings/profile").Patch("/settings/profile", profileValues("Ada", "ada@example.com", "")).
-		AssertRedirectBackWithErrors("current_password")
+		AssertRedirectBackWithErrors("current_password").
+		AssertSee("Confirm email change").
+		AssertSeeHTML(`id="profile-current-password"`)
 	client.From("/settings/profile").Patch("/settings/profile", profileValues("Ada", "ada@example.com", "wrong-password")).
 		AssertRedirectBackWithErrors("current_password").
 		AssertSee("The password is incorrect.").
@@ -142,6 +145,13 @@ func TestProfileHTMXAndMethodOverride(t *testing.T) {
 		AssertSeeHTML(`id="profile-form"`).
 		AssertSeeHTML(`value="bad"`).
 		AssertDontSeeHTML("<html")
+
+	hx.Patch("/settings/profile", profileValues("Grace Hopper", "grace@example.com", "")).
+		AssertStatus(http.StatusUnprocessableEntity).
+		AssertSee("Confirm email change").
+		AssertSeeHTML(`id="profile-current-password"`).
+		AssertDontSeeHTML("<html")
+	client.AssertDatabaseHas("users", db.Values{"id": user.ID, "email": user.Email})
 
 	hx.Post("/settings/profile", url.Values{"_method": {"PATCH"}, "name": {"Grace Hopper"}, "email": {user.Email}}).
 		AssertOK().

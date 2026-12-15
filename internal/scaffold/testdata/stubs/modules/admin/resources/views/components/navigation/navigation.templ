@@ -70,16 +70,19 @@ templ NavItem(item Item) {
 	</li>
 }
 
-templ Sidebar(home string, groups []Group) {
+templ Sidebar(home string, groups []Group, user User) {
 	<aside id="app-sidebar" class="sticky top-0 hidden h-dvh flex-col gap-8 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-4 text-sidebar-foreground lg:flex">
 		<div class="px-1">
 			@Brand(home)
 		</div>
 		@Groups(groups)
+		<div class="mt-auto border-t pt-3">
+			@SidebarAccount(user)
+		</div>
 	</aside>
 }
 
-templ MobileNavigation(home string, groups []Group) {
+templ MobileNavigation(home string, groups []Group, user User) {
 	@sheet.Sheet(sheet.Props{ID: "mobile-navigation"}) {
 		{{ attrs := sheet.Trigger(ctx) }}
 		{{ attrs["aria-label"] = "Open navigation" }}
@@ -99,6 +102,21 @@ templ MobileNavigation(home string, groups []Group) {
 			}
 			<div class="min-h-0 flex-1 overflow-y-auto p-5">
 				@Groups(groups)
+			</div>
+			<div class="border-t p-4">
+				if user.Email == "" {
+					@SidebarAccount(user)
+				} else {
+					<div class="mb-2 px-2">
+						<p class="truncate text-sm font-medium">{ user.Name }</p>
+						<p class="truncate text-xs text-muted-foreground">{ user.Email }</p>
+					</div>
+					<a href={ laratempl.Route(ctx, "profile.edit") } class="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring">
+						@icon.Settings(icon.Props{Class: "size-4", Attributes: templ.Attributes{"aria-hidden": "true"}})
+						Settings
+					</a>
+					@LogoutAction(false)
+				}
 			</div>
 		}
 	}
@@ -135,20 +153,37 @@ templ Breadcrumbs(crumbs []Crumb) {
 	}
 }
 
+templ SidebarAccount(user User) {
+	if user.Email == "" {
+		<a data-sidebar-link href={ laratempl.Route(ctx, "login") } class="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring">
+			@icon.LogIn(icon.Props{Class: "size-4 shrink-0", Attributes: templ.Attributes{"aria-hidden": "true"}})
+			<span data-sidebar-label>Sign in</span>
+		</a>
+	} else {
+		@UserMenu(user)
+	}
+}
+
 templ UserMenu(user User) {
 	@dropdownmenu.DropdownMenu() {
 		{{ attrs := dropdownmenu.Trigger(ctx) }}
 		{{ attrs["aria-label"] = "User menu for " + user.Name }}
-		@button.Button(button.Props{Variant: button.VariantGhost, Class: "min-h-10 gap-2 px-1.5 sm:px-2", Attributes: attrs}) {
+		{{ attrs["data-sidebar-link"] = "" }}
+		@button.Button(button.Props{Variant: button.VariantGhost, Class: "min-h-11 w-full justify-start gap-2 px-1.5 text-left hover:bg-sidebar-accent", Attributes: attrs}) {
 			@avatar.Avatar() {
 				@avatar.Fallback() {
 					{ user.Initials }
 				}
 			}
-			<span class="hidden text-sm sm:inline">{ user.Name }</span>
-			@icon.ChevronDown(icon.Props{Class: "hidden size-4 text-muted-foreground sm:block", Attributes: templ.Attributes{"aria-hidden": "true"}})
+			<span data-sidebar-label class="grid min-w-0 flex-1">
+				<span class="truncate text-sm font-medium">{ user.Name }</span>
+				<span class="truncate text-xs text-muted-foreground">{ user.Email }</span>
+			</span>
+			<span data-sidebar-label aria-hidden="true">
+				@icon.ChevronDown(icon.Props{Class: "size-4 text-muted-foreground"})
+			</span>
 		}
-		@dropdownmenu.Content(dropdownmenu.ContentProps{Align: dropdownmenu.AlignEnd, Class: "w-64"}) {
+		@dropdownmenu.Content(dropdownmenu.ContentProps{Side: dropdownmenu.SideTop, Align: dropdownmenu.AlignStart, Class: "w-64"}) {
 			@dropdownmenu.Label() {
 				<span class="block font-semibold">{ user.Name }</span>
 				<span class="block text-xs font-normal text-muted-foreground">{ user.Email }</span>
@@ -164,19 +199,32 @@ templ UserMenu(user User) {
 				@icon.Settings(icon.Props{Class: "size-4", Attributes: templ.Attributes{"aria-hidden": "true"}})
 				Settings
 			}
-			<form
-				method="post"
-				action={ laratempl.Route(ctx, "logout") }
-				hx-post={ laratempl.Route(ctx, "logout") }
-				hx-disabled-elt="find button[type='submit']"
-				class="p-1"
-			>
-				@laratempl.CSRF()
-				<button type="submit" role="menuitem" data-slot="dropdown-menu-item" class="cn-dropdown-menu-item flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm">
-					@icon.LogOut(icon.Props{Class: "size-4", Attributes: templ.Attributes{"aria-hidden": "true"}})
-					Log out
-				</button>
-			</form>
+			@LogoutAction(true)
 		}
 	}
+}
+
+templ LogoutAction(menu bool) {
+	<form
+		method="post"
+		action={ laratempl.Route(ctx, "logout") }
+		hx-post={ laratempl.Route(ctx, "logout") }
+		hx-disabled-elt="find button[type='submit']"
+		if menu {
+			class="p-1"
+		}
+	>
+		@laratempl.CSRF()
+		<button
+			type="submit"
+			if menu {
+				role="menuitem"
+				data-slot="dropdown-menu-item"
+			}
+			class={ "flex w-full items-center gap-2 rounded-md px-2 text-left text-sm", templ.KV("cn-dropdown-menu-item py-1.5", menu), templ.KV("min-h-10 hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring", !menu) }
+		>
+			@icon.LogOut(icon.Props{Class: "size-4", Attributes: templ.Attributes{"aria-hidden": "true"}})
+			Log out
+		</button>
+	</form>
 }

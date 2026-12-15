@@ -2,19 +2,32 @@ package pages
 
 import "app/resources/views/components/navigation"
 import "app/resources/views/components/shared"
+import "app/resources/views/components/ui/icon"
 import "app/resources/views/layouts"
-
-import "github.com/f24aalam/laratempl"
 
 templ Dashboard(name string) {
 	@layouts.App(appLayout("Dashboard", []navigation.Crumb{{Label: "Dashboard"}})) {
 		@shared.Heading("Dashboard", "Signed in as "+name+".")
-		<div class="max-w-2xl space-y-3 text-sm leading-relaxed text-muted-foreground">
-			<p>This is the home page for a signed-in user. Replace it with the first screen your application should show.</p>
-			<p>
-				<a href={ laratempl.Route(ctx, "profile.edit") } class="font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Profile settings</a>
-				 hold the account name, email, password, and appearance.
-			</p>
-		</div>
+		<section aria-labelledby="starter-welcome" class="max-w-2xl space-y-4 rounded-xl border bg-card p-5 text-card-foreground sm:p-6">
+			<div class="space-y-2">
+				<h2 id="starter-welcome" class="text-lg font-semibold tracking-tight">Thanks for choosing LaraTempl Starter!</h2>
+				<p class="text-sm leading-relaxed text-muted-foreground">If the starter kit helped you get up and running, please consider starring both projects on GitHub.</p>
+			</div>
+			<ul class="flex flex-wrap gap-2">
+				<li>
+					@repositoryLink("LaraTempl", "https://github.com/f24aalam/laratempl")
+				</li>
+				<li>
+					@repositoryLink("LaraTempl Starter", "https://github.com/f24aalam/laratempl-starter")
+				</li>
+			</ul>
+		</section>
 	}
+}
+
+templ repositoryLink(name, href string) {
+	<a href={ templ.SafeURL(href) } class="inline-flex min-h-10 items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring">
+		@icon.Star(icon.Props{Class: "size-4", Attributes: templ.Attributes{"aria-hidden": "true"}})
+		{ name }
+	</a>
 }

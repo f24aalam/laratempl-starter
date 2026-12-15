@@ -1,7 +1,7 @@
 # Phase 6 report: dependency review, embedded scaffold, and installation engine
 
 Date: 2026-12-15
-Status: local installation verified. The starter now pins LaraTempl v0.1.1, and installation with the published dependency remains to be verified. Phase 7 was not started.
+Status: fresh installation verified using published LaraTempl v0.1.1. The generated application passed its PostgreSQL feature suite and Chrome end-to-end checks after starter removal. Phase 7 was not started.
 
 ## Scope
 
@@ -139,9 +139,7 @@ reported the existing installation.
 
 After dropping the starter registration and its temporary module replacement,
 the generated application built and its Go dependency graph excluded the
-starter. The PostgreSQL feature tests could not connect inside the sandbox.
-An in-memory SQLite retry was unavailable because the application registers
-the PostgreSQL driver. Installed-app browser flows remain unverified.
+starter. In this initial run, the PostgreSQL feature tests could not connect inside the sandbox. The network-enabled second playground run below completed those checks.
 
 ```text
 LaraTempl Starter
@@ -196,16 +194,52 @@ The starter package is only needed for installation. Remove its registration
 from bootstrap/app.go, then run go mod tidy.
 ```
 
-## Blockers
+### Published LaraTempl verification
 
-- **Public verification.** The LaraTempl v0.1.1 tag includes `RenderWithErrors` and the formatting fix. The earlier transcript used a local checkout. The current full-install test uses the tagged dependency.
+The official Laravel CLI v0.5.5 created a new Laravel Go application and
+installed the scaffold with Go 1.27.5 and Node.js 22.24.0. The starter was
+linked locally for development. The generated app resolved published LaraTempl
+v0.1.1 without a LaraTempl replacement. Template generation, npm installation,
+production asset compilation, the Go build, and repeat-install detection all
+passed. A separate fresh-app run passed dry-run from a subdirectory and
+confirmed that unattended dry-run lists conflicts without modifying the custom
+routes.
+
+### Second playground end-to-end verification
+
+A disposable second playground was created with the official Laravel CLI.
+It used the local starter checkout for installation and published LaraTempl
+v0.1.1 for runtime. The starter registration, requirement, and local
+replacement were removed before building and running the full Go test suite.
+PostgreSQL tests passed using an isolated database on the existing playground's
+PostgreSQL server. The original playground and its database were untouched.
+
+| Chrome verification | Result |
+| --- | --- |
+| Welcome, dashboard access, and production assets | Loaded the built CSS and JavaScript. Guests were redirected to login. The preview route returned HTTP 404. |
+| Registration and verification | Registered, resent the verification email, opened the logged link, and reached the verified dashboard. |
+| Profile and email change | Saved a profile edit through HTMX, changed the email, and reverified it with the new link. |
+| Password and session flows | Changed the password, logged out, requested a reset, opened the reset link, and signed in with JavaScript disabled. |
+| Settings and responsive UI | Switched light, dark, and system themes. Opened the mobile navigation and deleted the test account. The previous session then redirected to login. |
+| Validation and notifications | Confirmed an HTMX HTTP 422 rendered visible field errors and checked profile, password, verification, and reset notifications. |
+| Authentication email delivery | Passed with synchronous delivery and again with the database queue and a running worker. The log mailer kept test messages local. |
+
+The native `laravel dev` command started the application, queue worker,
+template watcher, and Vite. The welcome response referenced the Vite client,
+and the client and JavaScript entry both returned HTTP 200. Air emitted a
+deprecation warning for `build.bin`. The production and development processes
+were stopped after verification.
+
+- [Installed dashboard in Chrome](screenshots/phase6-installed-dashboard.png)
+- [Installed mobile navigation in Chrome](screenshots/phase6-installed-mobile-navigation.png)
+
+## Remaining verification
 - **Node 25.** The Laravel Go template excludes Node 25. Users on Node 25 receive an eligibility error. This is correct behavior for the verified stack.
 
 ## Follow-up
 
-1. Run the public workflow without a LaraTempl replacement and confirm installation.
-2. Tag and publish the starter release after approval.
-3. Begin Phase 7 only after Phase 6 is accepted.
+1. Tag and publish the starter release after approval.
+2. Begin Phase 7 only after Phase 6 is accepted.
 
 ## Files changed
 

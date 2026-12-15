@@ -72,6 +72,9 @@ func (i *Install) Run(ctx context.Context, c *console.Console) error {
 	c.Linef("Scaffold: %s — %s", definition.Name, definition.Description)
 	showPlan(c, plan, i.DryRun)
 
+	if plan.Blocked() {
+		showConflicts(c, plan)
+	}
 	if i.DryRun {
 		c.NewLine()
 		c.Success("Dry run complete. No scaffold files were changed and no installation commands were executed.")
@@ -79,7 +82,6 @@ func (i *Install) Run(ctx context.Context, c *console.Console) error {
 	}
 
 	if plan.Blocked() {
-		showConflicts(c, plan)
 		if c.Input == nil {
 			return fmt.Errorf("installation stopped: %d conflicting file(s) need --force or manual resolution", len(plan.Conflicts))
 		}

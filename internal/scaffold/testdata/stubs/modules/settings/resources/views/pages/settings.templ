@@ -70,6 +70,14 @@ templ ProfilePage(user models.User) {
 }
 
 templ ProfileForm(name, email string, verified bool) {
+	if laratempl.HasError(ctx, "current_password") && !laratempl.HasError(ctx, "name") && !laratempl.HasError(ctx, "email") {
+		@ConfirmEmailChange(name, email)
+	} else {
+		@ProfileFields(name, email, verified)
+	}
+}
+
+templ ProfileFields(name, email string, verified bool) {
 	@settingsForm("profile-form", "profile.update", "PATCH") {
 		@forms.Field("profile-name", "name", "Name") {
 			@input.Input(input.Props{
@@ -101,14 +109,31 @@ templ ProfileForm(name, email string, verified bool) {
 				}
 			</p>
 		</div>
-		@forms.Field("profile-current-password", "current_password", "Current password") {
-			@forms.Password("profile-current-password", "current_password", "current-password")
-		}
-		<p class="text-sm text-muted-foreground">Required when you change your email address. Changing the email address sends a new verification link and signs you out of verified pages until you open it.</p>
 		<div class="flex items-center gap-3">
 			@button.Button(button.Props{Type: button.TypeSubmit, Class: "min-h-10"}) {
 				Save
 			}
+			@shared.Loading("profile-form-progress")
+		</div>
+	}
+}
+
+templ ConfirmEmailChange(name, email string) {
+	@settingsForm("profile-form", "profile.update", "PATCH") {
+		<input type="hidden" name="name" value={ name }/>
+		<input type="hidden" name="email" value={ email }/>
+		<div>
+			<h2 class="text-base font-semibold">Confirm email change</h2>
+			<p class="mt-1 text-sm text-muted-foreground">Enter your current password to send a verification link to { email }.</p>
+		</div>
+		@forms.Field("profile-current-password", "current_password", "Current password") {
+			@forms.Password("profile-current-password", "current_password", "current-password")
+		}
+		<div class="flex items-center gap-3">
+			@button.Button(button.Props{Type: button.TypeSubmit, Class: "min-h-10"}) {
+				Confirm change
+			}
+			<a href={ laratempl.Route(ctx, "profile.edit") } class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">Cancel</a>
 			@shared.Loading("profile-form-progress")
 		</div>
 	}
@@ -166,28 +191,27 @@ templ AppearancePage() {
 		<fieldset class="grid gap-3">
 			<legend class="text-sm font-medium">Theme</legend>
 			<p id="appearance-help" class="text-sm text-muted-foreground">Saved on this device. System follows your operating system setting.</p>
-			<div class="grid gap-2" role="radiogroup" aria-describedby="appearance-help">
-				@appearanceChoice("light", "Light", "Always use a light background.")
-				@appearanceChoice("dark", "Dark", "Always use a dark background.")
-				@appearanceChoice("system", "System", "Match the operating system.")
+			<div class="inline-flex w-fit max-w-full rounded-lg bg-muted p-1" role="radiogroup" aria-label="Theme" aria-describedby="appearance-help">
+				@appearanceChoice("light", "Light")
+				@appearanceChoice("dark", "Dark")
+				@appearanceChoice("system", "System")
 			</div>
 		</fieldset>
 	}
 }
 
-templ appearanceChoice(value, label, description string) {
-	<label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-input px-3 py-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring has-[:checked]:border-ring">
+templ appearanceChoice(value, label string) {
+	<label class="relative">
 		<input
 			type="radio"
 			name="appearance-choice"
 			value={ value }
 			data-appearance
-			class="mt-1 size-4 accent-primary"
+			class="peer sr-only"
 			checked?={ value == "system" }
 		/>
-		<span class="grid gap-0.5">
-			<span class="text-sm font-medium">{ label }</span>
-			<span class="text-sm text-muted-foreground">{ description }</span>
+		<span class="flex min-h-10 cursor-pointer items-center justify-center rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground peer-checked:bg-background peer-checked:text-foreground peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-ring">
+			{ label }
 		</span>
 	</label>
 }

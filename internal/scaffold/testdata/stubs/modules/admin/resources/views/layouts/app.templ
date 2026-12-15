@@ -2,7 +2,6 @@ package layouts
 
 import (
 	"app/models"
-	"app/resources/views/components/appearance"
 	"app/resources/views/components/navigation"
 	"app/resources/views/components/shared"
 	"app/resources/views/components/ui/button"
@@ -21,12 +20,16 @@ type AppProps struct {
 templ App(props AppProps) {
 	@Base(props.Title) {
 		@shared.SkipLink()
+		{{ var account navigation.User }}
+		if user, ok := laratempl.User[models.User](ctx); ok {
+			{{ account = navigation.User{Name: user.Name, Email: user.Email, Initials: navigation.Initials(user.Name)} }}
+		}
 		<div data-app-shell class="grid min-h-svh [--sidebar-width:14.5rem] lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
-			@navigation.Sidebar(props.HomeRoute, props.Nav)
+			@navigation.Sidebar(props.HomeRoute, props.Nav, account)
 			<div class="min-w-0">
 				<header class="flex min-h-16 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b bg-background px-3 py-2 sm:px-6">
 					<div class="flex min-w-0 items-center gap-2.5">
-						@navigation.MobileNavigation(props.HomeRoute, props.Nav)
+						@navigation.MobileNavigation(props.HomeRoute, props.Nav, account)
 						@button.Button(button.Props{
 							Variant: button.VariantGhost, Size: button.SizeIcon,
 							Attributes: templ.Attributes{"aria-controls": "app-sidebar", "aria-expanded": "true", "aria-label": "Collapse sidebar", "data-sidebar-toggle": "", "title": "Collapse sidebar"},
@@ -34,14 +37,6 @@ templ App(props AppProps) {
 							@icon.PanelLeft(icon.Props{Attributes: templ.Attributes{"aria-hidden": "true"}})
 						}
 						@navigation.Breadcrumbs(props.Crumbs)
-					</div>
-					<div class="flex items-center gap-1.5 sm:gap-3">
-						@appearance.Switcher()
-						if user, ok := laratempl.User[models.User](ctx); ok {
-							@navigation.UserMenu(navigation.User{Name: user.Name, Email: user.Email, Initials: navigation.Initials(user.Name)})
-						} else {
-							<a href={ laratempl.Route(ctx, "login") } class="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Sign in</a>
-						}
 					</div>
 				</header>
 				<div data-mobile-fallback class="border-b px-4 py-4 lg:hidden">
