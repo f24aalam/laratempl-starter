@@ -61,7 +61,7 @@ var App = Definition{
 	Modules:     []string{"auth", "admin", "settings"},
 	Dependencies: []Dependency{
 		{Path: "github.com/a-h/templ", Version: "v0.3.1118"},
-		{Path: "github.com/f24aalam/laratempl", Version: "v0.1.1"},
+		{Path: "github.com/f24aalam/laratempl", Version: "v0.1.2"},
 		{Path: "github.com/Oudwins/tailwind-merge-go", Version: "v0.2.2"},
 	},
 	Tools: []Tool{
