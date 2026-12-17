@@ -19,6 +19,8 @@ type User struct {
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
+var _ auth.Authenticatable = User{}
+
 func (u User) AuthIdentifier() string {
 	return strconv.FormatInt(u.ID, 10)
 }

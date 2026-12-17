@@ -68,7 +68,7 @@ func fixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	files := map[string]string{
-		"go.mod":  "module app\n\ngo 1.27.5\n\nrequire go.laravel.com v0.3.0\n",
+		"go.mod":  "module app\n\ngo 1.27.5\n\nrequire go.laravel.com v0.4.0\n",
 		"main.go": "package main\n\nfunc main() {}\n",
 		".env":    "APP_KEY=keep-me\nDATABASE_URL=postgres://localhost/keep\n",
 	}
@@ -112,6 +112,24 @@ func TestInstallRollsBackFileChanges(t *testing.T) {
 	}
 }
 
+func TestPlanAcceptsDefaultsFromUpgradedApplication(t *testing.T) {
+	root := fixture(t)
+	for _, relative := range []string{"models/user.go", "vite.config.ts", "resources/js/pages/Welcome.tsx"} {
+		content, err := defaults.ReadFile("testdata/defaults-v0.3/" + relative)
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeAppFile(t, root, relative, string(content), "")
+	}
+	plan, err := BuildPlan(root, scaffold.App, "v0.4.0", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Blocked() {
+		t.Fatalf("old skeleton defaults were classified as custom files: %v", plan.Conflicts)
+	}
+}
+
 func testInstallRollback(t *testing.T, stage string) {
 	root := fixture(t)
 	existing := map[string]string{
@@ -130,7 +148,7 @@ func testInstallRollback(t *testing.T, stage string) {
 			t.Fatal(err)
 		}
 	}
-	plan, err := BuildPlan(root, scaffold.App, "v0.3.0", true)
+	plan, err := BuildPlan(root, scaffold.App, "v0.4.0", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +162,7 @@ func testInstallRollback(t *testing.T, stage string) {
 	if stage == "cancel" {
 		executor.cancel = cancel
 	}
-	engine := &Engine{Root: root, Scaffold: scaffold.App, Framework: "v0.3.0", UI: silentUI{}, Executor: executor}
+	engine := &Engine{Root: root, Scaffold: scaffold.App, Framework: "v0.4.0", UI: silentUI{}, Executor: executor}
 	err = engine.Install(ctx, plan)
 	if err == nil {
 		t.Fatal("expected the installation to fail")
@@ -207,11 +225,11 @@ func testInstallRollback(t *testing.T, stage string) {
 
 func TestInstallSucceedsAndWritesMarker(t *testing.T) {
 	root := fixture(t)
-	plan, err := BuildPlan(root, scaffold.App, "v0.3.0", false)
+	plan, err := BuildPlan(root, scaffold.App, "v0.4.0", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine := &Engine{Root: root, Scaffold: scaffold.App, Framework: "v0.3.0", UI: silentUI{}, Executor: &recordingExecutor{}}
+	engine := &Engine{Root: root, Scaffold: scaffold.App, Framework: "v0.4.0", UI: silentUI{}, Executor: &recordingExecutor{}}
 	if err := engine.Install(context.Background(), plan); err != nil {
 		t.Fatal(err)
 	}

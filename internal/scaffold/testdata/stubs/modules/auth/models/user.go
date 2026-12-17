@@ -7,9 +7,12 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/mail"
+	"go.laravel.com/model"
 )
 
 type User struct {
+	model.Model
+
 	ID              int64      `json:"id"`
 	Name            string     `json:"name"`
 	Email           string     `json:"email"`
@@ -19,6 +22,8 @@ type User struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
+
+var _ auth.Authenticatable = User{}
 
 func (u User) AuthIdentifier() string {
 	return strconv.FormatInt(u.ID, 10)

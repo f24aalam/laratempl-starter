@@ -8,7 +8,7 @@ import (
 )
 
 func TestValidateApplication(t *testing.T) {
-	const manifest = "module example.com/app\n\ngo 1.27\n\nrequire go.laravel.com v0.3.0\n"
+	const manifest = "module example.com/app\n\ngo 1.27\n\nrequire go.laravel.com v0.4.0\n"
 	tests := []struct {
 		name     string
 		manifest string
@@ -18,7 +18,7 @@ func TestValidateApplication(t *testing.T) {
 		{name: "standard Laravel Go application", manifest: manifest},
 		{name: "missing go.mod", omit: "go.mod", wantErr: "inspect go.mod"},
 		{name: "malformed go.mod", manifest: "invalid go.mod", wantErr: "parse go.mod"},
-		{name: "missing module declaration", manifest: "require go.laravel.com v0.3.0\n", wantErr: "missing a module declaration"},
+		{name: "missing module declaration", manifest: "require go.laravel.com v0.4.0\n", wantErr: "missing a module declaration"},
 		{name: "unrelated Go module", manifest: "module example.com/app\n", wantErr: "must require go.laravel.com"},
 		{name: "legacy import path", manifest: strings.Replace(manifest, "go.laravel.com", "github.com/laravel/go-framework", 1), wantErr: "must require go.laravel.com"},
 		{name: "missing main", manifest: manifest, omit: "main.go", wantErr: "inspect main.go"},
@@ -32,7 +32,7 @@ func TestValidateApplication(t *testing.T) {
 			writeAppFile(t, root, "main.go", "package main\n", tt.omit)
 			writeAppFile(t, root, "bootstrap/app.go", "package bootstrap\n", tt.omit)
 
-			err := ValidateApplication(root, "v0.3.0")
+			err := ValidateApplication(root, "v0.4.0")
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatal(err)
@@ -48,7 +48,7 @@ func TestValidateApplication(t *testing.T) {
 
 func TestFrameworkCompatibility(t *testing.T) {
 	root := t.TempDir()
-	writeAppFile(t, root, "go.mod", "module example.com/app\nrequire go.laravel.com v0.3.0\n", "")
+	writeAppFile(t, root, "go.mod", "module example.com/app\nrequire go.laravel.com v0.4.0\n", "")
 	writeAppFile(t, root, "main.go", "package main\n", "")
 	writeAppFile(t, root, "bootstrap/app.go", "package bootstrap\n", "")
 
@@ -56,11 +56,11 @@ func TestFrameworkCompatibility(t *testing.T) {
 		version    string
 		compatible bool
 	}{
-		{version: "v0.3.0", compatible: true},
-		{version: "v0.3.12", compatible: true},
-		{version: "v0.2.9"},
-		{version: "v0.3.1-rc.1"},
-		{version: "v0.4.0"},
+		{version: "v0.4.0", compatible: true},
+		{version: "v0.4.12", compatible: true},
+		{version: "v0.3.9"},
+		{version: "v0.4.1-rc.1"},
+		{version: "v0.5.0"},
 		{version: "v1.0.0"},
 		{version: "unknown"},
 	} {
@@ -69,7 +69,7 @@ func TestFrameworkCompatibility(t *testing.T) {
 			if tt.compatible && err != nil {
 				t.Fatal(err)
 			}
-			if !tt.compatible && (err == nil || !strings.Contains(err.Error(), "expected a stable v0.3.x release")) {
+			if !tt.compatible && (err == nil || !strings.Contains(err.Error(), "expected a stable v0.4.x release")) {
 				t.Fatalf("got %v, want framework incompatibility", err)
 			}
 		})

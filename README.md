@@ -7,7 +7,7 @@ LaraTempl Starter installs a complete, HTML-first application scaffold into a fr
 ## Requirements
 
 - Go 1.27.5 or newer.
-- A stable Laravel Go v0.3.x application, created with the official Laravel CLI. v0.3.0 and CLI v0.5.5 are the verified versions.
+- A stable Laravel Go v0.4.x application, created with the official Laravel CLI.
 - Node.js and npm supported by the Laravel Go application template: `^22.18.0`, `^24.11.0`, or `>=26.0.0`. Node.js 25 is rejected by the template's engine range.
 
 ## Installation
@@ -101,7 +101,7 @@ The generated application, its tests, and its build continue to work without the
 | Component | Verified version |
 | --- | --- |
 | Go | 1.27.5 |
-| Laravel Go | v0.3.0 |
+| Laravel Go | v0.4.0 |
 | Official Laravel CLI | v0.5.5 |
 | Node.js / npm | 22.24.0 / 10.9.9 |
 | templ | v0.3.1118 |

@@ -248,9 +248,8 @@ func (p *Plan) removalActions() ([]Removal, []string, error) {
 		if err != nil {
 			return nil, nil, fmt.Errorf("read %s: %w", relative, err)
 		}
-		known, ok := defaultFile(relative)
 		switch {
-		case ok && bytes.Equal(current, known):
+		case matchesDefault(relative, current):
 			removals = append(removals, Removal{Path: relative, Kind: Remove, Reason: "Laravel Go default frontend file"})
 		case p.Forced:
 			removals = append(removals, Removal{Path: relative, Kind: Remove, Reason: "forced replacement"})
@@ -285,12 +284,12 @@ func classifyWrite(root, relative string, desired []byte, module string) (Action
 	if bytes.Equal(normalizeManifest(relative, current), normalizeManifest(relative, desired)) {
 		return Keep, nil
 	}
-	if known, ok := defaultFile(relative); ok {
+	if _, ok := defaultFile(relative); ok {
 		canonical, err := CanonicalModulePath(relative, current, module)
 		if err != nil {
 			return 0, err
 		}
-		if bytes.Equal(normalizeManifest(relative, canonical), normalizeManifest(relative, known)) {
+		if matchesDefault(relative, canonical) {
 			return ReplaceDefault, nil
 		}
 	}

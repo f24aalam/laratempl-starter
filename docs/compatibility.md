@@ -1,15 +1,13 @@
 # Compatibility notes
 
-These notes record the APIs, versions, and upstream behavior verified for the Phase 6 installer. They supplement the [Phase 6 report](phase-6.md).
+These notes record the installer's dependency baseline and upstream behavior. They supplement the [Phase 6 report](phase-6.md).
 
 ## Verified dependency baseline
-
-Checked at the start of Phase 6, with no newer stable release available for any component:
 
 | Component | Version | Notes |
 | --- | --- | --- |
 | Go | 1.27.5 | `go.mod` minimum and the toolchain used for verification |
-| Laravel Go | v0.3.0 | Stable v0.3.x is accepted by the eligibility check |
+| Laravel Go | v0.4.0 | The installer accepts stable v0.4.x releases |
 | Official Laravel CLI | v0.5.5 | Creates the app, forwards commands, and returns exit status |
 | LaraTempl | v0.1.1 | Includes the `RenderWithErrors` API used by the scaffold |
 | templ | v0.3.1118 | Go tool dependency recorded in the generated app |
@@ -92,7 +90,7 @@ The installer builds a plan before touching the application. Each path is classi
 - **remove** — an obsolete default frontend file or generated build directory.
 - **conflict** — a developer-owned change that is not overwritten without `--force` or interactive confirmation.
 
-Known defaults are embedded under `internal/installer/testdata/defaults`. npm manifests are compared with the top-level package name removed, because Laravel Go names `package.json` and `package-lock.json` after the application directory. The installer writes the application's package name into the published manifests instead of leaving the playground name.
+The installer embeds defaults from the Laravel Go v0.4.0 application skeleton. It also recognizes the v0.3.0 versions of the user model, welcome page, and Vite config in upgraded applications. npm manifests are compared with the top-level package name removed, because Laravel Go names `package.json` and `package-lock.json` after the application directory. The installer writes the application's package name into the published manifests instead of leaving the playground name.
 
 Removal covers the React/Inertia entry points, pages, SSR output, `tsconfig.json`, `resources/resources.go`, `resources/views/app.html`, and generated build/hot files. A file is removed only when it matches the known default; a modified file becomes a conflict. Nonempty `bootstrap/ssr` and `public/build` directories require confirmation or `--force`. Removal journals every file first.
 
