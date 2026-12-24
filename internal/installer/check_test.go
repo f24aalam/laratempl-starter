@@ -43,7 +43,7 @@ func TestPlanRejectsUnsafeDestinations(t *testing.T) {
 		if err := os.Chmod(filepath.Join(root, "bootstrap", "app.go"), 0o444); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := BuildPlan(root, scaffold.App, "v0.4.0", false); err == nil || !strings.Contains(err.Error(), "writable") {
+		if _, err := BuildPlan(root, scaffold.App, "v0.5.0", false); err == nil || !strings.Contains(err.Error(), "writable") {
 			t.Fatalf("expected a write-access error, got %v", err)
 		}
 	})
@@ -56,7 +56,7 @@ func TestPlanRejectsUnsafeDestinations(t *testing.T) {
 		if err := os.Symlink(t.TempDir(), filepath.Join(dir, "external")); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := BuildPlan(root, scaffold.App, "v0.4.0", true); err == nil || !strings.Contains(err.Error(), "symlink") {
+		if _, err := BuildPlan(root, scaffold.App, "v0.5.0", true); err == nil || !strings.Contains(err.Error(), "symlink") {
 			t.Fatalf("expected a symlink error, got %v", err)
 		}
 	})
@@ -69,7 +69,7 @@ func TestPlanRejectsUnsafeDestinations(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "custom.css"), []byte("custom"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		plan, err := BuildPlan(root, scaffold.App, "v0.4.0", false)
+		plan, err := BuildPlan(root, scaffold.App, "v0.5.0", false)
 		if err != nil || !plan.Blocked() {
 			t.Fatalf("expected a conflicting build directory, got %v", err)
 		}

@@ -20,7 +20,7 @@ func TestPackageRegistration(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, content := range map[string]string{
-		filepath.Join(root, "go.mod"):      "module example.com/app\nrequire go.laravel.com v0.4.0\n",
+		filepath.Join(root, "go.mod"):      "module example.com/app\nrequire go.laravel.com v0.5.0\n",
 		filepath.Join(root, "main.go"):     "package main\n",
 		filepath.Join(bootstrap, "app.go"): "package bootstrap\n",
 	} {

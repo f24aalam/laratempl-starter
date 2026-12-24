@@ -88,6 +88,24 @@ func TestLoginIsRateLimited(t *testing.T) {
 		AssertGuest()
 }
 
+func TestLoginRateLimitIsSharedWithinIPv6Network(t *testing.T) {
+	client := authClient(t)
+	user := client.Create(factories.User)
+	for range 5 {
+		client.WithIP("2001:db8:1::1").From("/login").
+			Post("/login", loginValues(user.Email, "wrong-password")).
+			AssertRedirectBackWithErrors("email")
+	}
+
+	client.WithIP("2001:db8:1::2").From("/login").
+		Post("/login", loginValues(user.Email, "password")).
+		AssertRedirectBackWithErrors("email").
+		AssertSee("Too many login attempts.").
+		AssertGuest()
+	client.WithIP("2001:db8:2::1").Post("/login", loginValues(user.Email, "password")).
+		AssertRedirect("/dashboard")
+}
+
 func TestLoginReturnsToTheIntendedPageAndIgnoresOtherSites(t *testing.T) {
 	client := authClient(t)
 	user := client.Create(factories.User)

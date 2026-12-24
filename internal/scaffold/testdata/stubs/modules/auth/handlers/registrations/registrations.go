@@ -44,7 +44,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	limit := rate.PerMinute(5)
-	if _, err := rate.Attempt(r, "register:"+r.IP(), limit); err != nil {
+	if _, err := rate.Attempt(r, "register:"+r.IPNetwork(), limit); err != nil {
 		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
 			return htmx.Reject(r, tooMany.On("email", "Too many registration attempts. Please try again later."), pages.RegisterForm(form.Name, form.Email))
 		}

@@ -2,12 +2,12 @@
 
 These notes record the installer's dependency baseline and upstream behavior. They supplement the [Phase 6 report](phase-6.md).
 
-## Verified dependency baseline
+## Dependency baseline
 
 | Component | Version | Notes |
 | --- | --- | --- |
 | Go | 1.27.5 | `go.mod` minimum and the toolchain used for verification |
-| Laravel Go | v0.4.0 | The installer accepts stable v0.4.x releases |
+| Laravel Go | v0.5.0 | The installer accepts stable v0.5.x releases |
 | Official Laravel CLI | v0.5.5 | Creates the app, forwards commands, and returns exit status |
 | LaraTempl | v0.1.2 | Includes the `RenderWithErrors` API used by the scaffold |
 | templ | v0.3.1118 | Go tool dependency recorded in the generated app |
@@ -15,6 +15,8 @@ These notes record the installer's dependency baseline and upstream behavior. Th
 | Node.js / npm | 22.24.0 / 10.9.9 | Node 25.2.1 fails the template's engine range |
 | Tailwind CSS / Vite | 4.3.3 / Vite Plus 1.8.0 | Carried by the generated `package.json` |
 | HTMX | 2.0.11 | Loaded by the generated browser entry |
+
+The app scaffold uses `Request.IPNetwork()` for login, registration, and password reset limits. IPv4 clients are counted by address and IPv6 clients share a limit within each /64 network.
 
 ## Package and command lifecycle
 
@@ -90,7 +92,7 @@ The installer builds a plan before touching the application. Each path is classi
 - **remove** — an obsolete default frontend file or generated build directory.
 - **conflict** — a developer-owned change that is not overwritten without `--force` or interactive confirmation.
 
-The installer embeds defaults from the Laravel Go v0.4.0 application skeleton. It also recognizes the v0.3.0 versions of the user model, welcome page, and Vite config in upgraded applications. npm manifests are compared with the top-level package name removed, because Laravel Go names `package.json` and `package-lock.json` after the application directory. The installer writes the application's package name into the published manifests instead of leaving the playground name.
+Laravel Go v0.5.0 retains the v0.4.0 application files used for default detection. The installer embeds those defaults. It also recognizes the v0.3.0 versions of the user model, welcome page, and Vite config in upgraded applications. npm manifests are compared with the top-level package name removed, because Laravel Go names `package.json` and `package-lock.json` after the application directory. The installer writes the application's package name into the published manifests instead of leaving the playground name.
 
 Removal covers the React/Inertia entry points, pages, SSR output, `tsconfig.json`, `resources/resources.go`, `resources/views/app.html`, and generated build/hot files. A file is removed only when it matches the known default; a modified file becomes a conflict. Nonempty `bootstrap/ssr` and `public/build` directories require confirmation or `--force`. Removal journals every file first.
 

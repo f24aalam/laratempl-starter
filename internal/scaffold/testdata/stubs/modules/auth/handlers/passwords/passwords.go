@@ -52,7 +52,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	limit := rate.PerMinute(5)
-	if _, err := rate.Attempt(r, "password-email:"+r.IP(), limit); err != nil {
+	if _, err := rate.Attempt(r, "password-email:"+r.IPNetwork(), limit); err != nil {
 		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
 			return htmx.Reject(r, tooMany.On("email", "Too many password reset attempts. Please try again later."), pages.ForgotPasswordForm(form.Email))
 		}

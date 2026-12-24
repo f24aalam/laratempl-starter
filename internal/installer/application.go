@@ -46,8 +46,8 @@ func ValidateApplication(root, frameworkVersion string) error {
 		}
 	}
 
-	if semver.MajorMinor(frameworkVersion) != "v0.4" || semver.Prerelease(frameworkVersion) != "" {
-		return fmt.Errorf("Laravel Go %s is unsupported (expected a stable v0.4.x release)", frameworkVersion)
+	if semver.MajorMinor(frameworkVersion) != "v0.5" || semver.Prerelease(frameworkVersion) != "" {
+		return fmt.Errorf("Laravel Go %s is unsupported (expected a stable v0.5.x release)", frameworkVersion)
 	}
 	return nil
 }

@@ -40,7 +40,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	limit := rate.PerMinute(5)
-	key := "login:" + strings.ToLower(form.Email) + "|" + r.IP()
+	key := "login:" + strings.ToLower(form.Email) + "|" + r.IPNetwork()
 	if _, err := rate.Check(r, key, limit); err != nil {
 		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
 			return htmx.Reject(r, tooMany.On("email", "Too many login attempts. Please try again later."), pages.LoginForm(form.Email, form.Remember))
