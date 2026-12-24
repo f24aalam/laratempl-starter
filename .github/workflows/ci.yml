@@ -11,6 +11,19 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: laravel
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d laravel"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
@@ -41,7 +54,9 @@ jobs:
           mkdir -p laravel-cli
           tar -xJf "$archive" -C laravel-cli --strip-components=1
           echo "$RUNNER_TEMP/laravel-cli" >> "$GITHUB_PATH"
-      - name: Test the official CLI in a fresh Laravel Go application
+      - name: Verify dry run, installation, and the generated app without Starter
         env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/laravel?sslmode=disable
           LARATEMPL_STARTER_TEST_FRESH: '1'
-        run: go test -count=1 -run '^TestFreshApplicationDryRun$' -v .
+          LARATEMPL_STARTER_TEST_INSTALL: '1'
+        run: go test -count=1 -run '^TestFreshApplication(DryRun|Install)$' -v .

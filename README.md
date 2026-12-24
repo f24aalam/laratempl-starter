@@ -49,16 +49,15 @@ laravel laratempl-starter:install
 | Flag | Behavior |
 | --- | --- |
 | `--scaffold=app` | Select the scaffold. `app` is the only supported scaffold. |
-| `--dry-run` | Print the installation plan, including conflicts, without applying it. |
-| `--force` | Replace files that have developer changes. Without it, conflicts require confirmation or manual resolution. |
+| `--dry-run` | Show the plan and conflicts without applying changes. |
+| `--force` | Replace conflicting files without prompting. |
+| `-n` | Run without prompts. Installation stops on conflicts unless you also pass `--force`. |
 
-Dry-run runs tool version checks. The Laravel CLI can rebuild its own local
-`app` executable to dispatch the command, including during dry-run.
-| `-n` | Laravel's no-interaction flag. Conflicts fail instead of prompting. |
+Use `laravel laratempl-starter:install --dry-run -n` to inspect conflicts in a script. A dry run can succeed with conflicts. Leave off `--force` to see them listed. Laravel may rebuild the local `app` executable during a dry run.
 
 ### What is installed
 
-- Authentication: registration, login, logout, password reset, password confirmation, email verification, and session guards.
+- Authentication: registration, login, logout, password reset, email verification, and session guards.
 - Dashboard, profile, password, and appearance settings pages.
 - Responsive guest and authenticated layouts, navigation, flash messages, and form components.
 - shadcn-templ components, Tailwind CSS, HTMX helpers, and the minimal browser JavaScript needed for interactive components.
@@ -67,14 +66,20 @@ Dry-run runs tool version checks. The Laravel CLI can rebuild its own local
 
 The installer preserves `.env`, application keys, database configuration and data, migrations, and Git history. It never runs migrations and never leaves a development server running.
 
-### After installation
+### First login
+
+Set `DATABASE_URL` in `.env` to your local PostgreSQL database. Check that `APP_URL` matches the address you open in your browser. Then run:
 
 ```sh
 laravel migrate
 laravel dev
 ```
 
-`laravel dev` runs the application server, queue worker, templ watcher, and Vite development server. Verification and password-reset email use the configured queue; with `QUEUE_CONNECTION=database`, run `laravel queue:work` in another terminal.
+1. Open [the registration page](http://localhost:8000/register) and create an account.
+2. With the default `MAIL_MAILER=log` and `LOG_CHANNEL=stderr`, find the verification email in the terminal running `laravel dev`. The log mailer writes the message there instead of sending it to your inbox.
+3. Open the verification link in the same browser to reach the dashboard. Next time, use [the login page](http://localhost:8000/login).
+
+`laravel dev` starts the server, queue worker, templ watcher, and Vite. If you run the server separately with `QUEUE_CONNECTION=database`, start `laravel queue:work` to process verification and password-reset emails.
 
 ### Reinstalling, conflicts, and recovery
 
@@ -86,13 +91,17 @@ laravel dev
 
 ### Removing the starter
 
-The starter package is only needed for installation. Remove its registration from `bootstrap/app.go`, then:
+Remove the Starter import and `laratemplstarter.New()` from `bootstrap/app.go`. Keep `laratempl.New()` for the templ commands. If you linked a local Starter checkout, remove its requirement and replacement together before running `go mod tidy`:
+
+```sh
+go mod edit -droprequire=github.com/f24aalam/laratempl-starter -dropreplace=github.com/f24aalam/laratempl-starter
+```
 
 ```sh
 go mod tidy
 ```
 
-The generated application, its tests, and its build continue to work without the starter dependency. Remove the local `replace` directive if one was added for development.
+The generated application, its tests, and its build continue to work without the starter dependency.
 
 ## Verified stack
 
@@ -129,18 +138,14 @@ go build ./...
 go test ./...
 ```
 
-CI runs those checks and a dry-run installation through the official CLI in a fresh Laravel Go application:
+CI runs both installation checks through the official Laravel CLI. To run them locally, set `DATABASE_URL` to a local PostgreSQL database. Laravel creates isolated test databases, so the database user needs permission to create them.
 
 ```sh
-LARATEMPL_STARTER_TEST_FRESH=1 go test -count=1 -run '^TestFreshApplicationDryRun$' -v .
+LARATEMPL_STARTER_TEST_FRESH=1 LARATEMPL_STARTER_TEST_INSTALL=1 \
+go test -count=1 -run '^TestFreshApplication(DryRun|Install)$' -v .
 ```
 
-The full installation test is opt-in because it creates a fresh application and downloads Go and npm dependencies:
-
-```sh
-LARATEMPL_STARTER_TEST_INSTALL=1 \
-go test -count=1 -run '^TestFreshApplicationInstall$' -v .
-```
+The full test installs the scaffold, checks the published LaraTempl version and repeat installation, removes Starter, then builds and tests the generated app.
 
 Do not publish a release or push to a remote without approval.
 

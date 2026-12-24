@@ -2,9 +2,15 @@ package laratemplstarter_test
 
 import (
 	"bytes"
+	"go/ast"
+	"go/format"
+	"go/parser"
+	"go/token"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -40,26 +46,79 @@ func freshApplication(t *testing.T, name string, extraReplaces map[string]string
 	args = append(args, "-require", starterModule+"@v0.0.0")
 	run(t, app, "go", args...)
 
+	setStarterRegistration(t, app, true)
+	run(t, app, "go", "mod", "tidy")
+	return app
+}
+
+// The fresh Laravel Go template has one import block and no Packages option.
+// The installer adds LaraTempl to that slice alongside Starter.
+func setStarterRegistration(t *testing.T, app string, register bool) {
+	t.Helper()
 	bootstrap := filepath.Join(app, "bootstrap", "app.go")
-	source, err := os.ReadFile(bootstrap)
+	set := token.NewFileSet()
+	file, err := parser.ParseFile(set, bootstrap, nil, parser.ParseComments)
 	if err != nil {
 		t.Fatal(err)
 	}
-	registered := string(source)
-	for _, edit := range []struct{ anchor, replacement string }{
-		{"import (", "import (\n\t\"" + starterModule + "\""},
-		{"return laravel.Options{", "return laravel.Options{\n\t\tPackages: []laravel.Package{laratemplstarter.New()},"},
-	} {
-		if strings.Count(registered, edit.anchor) != 1 {
-			t.Fatalf("fresh bootstrap/app.go layout changed near %q", edit.anchor)
+	var imports *ast.GenDecl
+	var options *ast.CompositeLit
+	ast.Inspect(file, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.GenDecl:
+			if n.Tok == token.IMPORT {
+				imports = n
+			}
+		case *ast.CompositeLit:
+			if selector, ok := n.Type.(*ast.SelectorExpr); ok && selector.Sel.Name == "Options" {
+				options = n
+			}
 		}
-		registered = strings.Replace(registered, edit.anchor, edit.replacement, 1)
+		return true
+	})
+	if imports == nil || options == nil {
+		t.Fatal("fresh bootstrap/app.go is missing imports or laravel.Options")
 	}
-	if err := os.WriteFile(bootstrap, []byte(registered), 0o644); err != nil {
+	if register {
+		imports.Specs = append(imports.Specs, &ast.ImportSpec{
+			Path: &ast.BasicLit{Kind: token.STRING, Value: strconv.Quote(starterModule)},
+		})
+		packages, err := parser.ParseExpr("[]laravel.Package{laratemplstarter.New()}")
+		if err != nil {
+			t.Fatal(err)
+		}
+		options.Elts = append(options.Elts, &ast.KeyValueExpr{Key: ast.NewIdent("Packages"), Value: packages})
+	} else {
+		imports.Specs = slices.DeleteFunc(imports.Specs, func(spec ast.Spec) bool {
+			return spec.(*ast.ImportSpec).Path.Value == strconv.Quote(starterModule)
+		})
+		for _, element := range options.Elts {
+			field := element.(*ast.KeyValueExpr)
+			if field.Key.(*ast.Ident).Name != "Packages" {
+				continue
+			}
+			packages := field.Value.(*ast.CompositeLit)
+			packages.Elts = slices.DeleteFunc(packages.Elts, func(entry ast.Expr) bool {
+				call, ok := entry.(*ast.CallExpr)
+				if !ok {
+					return false
+				}
+				selector, ok := call.Fun.(*ast.SelectorExpr)
+				if !ok || selector.Sel.Name != "New" {
+					return false
+				}
+				name, ok := selector.X.(*ast.Ident)
+				return ok && name.Name == "laratemplstarter"
+			})
+		}
+	}
+	var output bytes.Buffer
+	if err := format.Node(&output, set, file); err != nil {
 		t.Fatal(err)
 	}
-	run(t, app, "go", "mod", "tidy")
-	return app
+	if err := os.WriteFile(bootstrap, output.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestFreshApplicationDryRun(t *testing.T) {
@@ -192,6 +251,15 @@ func TestFreshApplicationInstall(t *testing.T) {
 	if !strings.Contains(again, "already installed") {
 		t.Fatalf("a repeated install should be a no-op:\n%s", again)
 	}
+
+	setStarterRegistration(t, app, false)
+	run(t, app, "go", "mod", "edit", "-droprequire", starterModule, "-dropreplace", starterModule)
+	run(t, app, "go", "mod", "tidy")
+	if modules := run(t, app, "go", "list", "-m", "-f", "{{.Path}}", "all"); slices.Contains(strings.Fields(modules), starterModule) {
+		t.Fatal("the generated app still depends on Starter")
+	}
+	run(t, app, "go", "build", "./...")
+	run(t, app, "go", "test", "-count=1", "./...")
 	t.Log(output)
 }
 
