@@ -2,7 +2,7 @@
 
 LaraTempl Starter installs a complete, HTML-first application scaffold into a fresh [Laravel Go](https://laravel.com/go) application. It is inspired by Laravel Breeze and built on [LaraTempl](https://github.com/f24aalam/laratempl), templ, HTMX, shadcn-templ, Tailwind CSS v4, and Vite. The generated application owns its source and builds after the starter package is removed.
 
-> The scaffold pins LaraTempl v0.1.2, which includes `RenderWithErrors`. See the [Phase 6 report](docs/phase-6.md) for installation verification status.
+> The scaffold pins LaraTempl v0.1.3 for Laravel Go v0.5.x. See the [compatibility notes](docs/compatibility.md) for dependency details.
 
 ## Requirements
 
@@ -106,7 +106,7 @@ The generated application, its tests, and its build continue to work without the
 | Node.js / npm | 22.24.0 / 10.9.9 |
 | templ | v0.3.1118 |
 | shadcn-templ | v2.0.2 |
-| LaraTempl | v0.1.2 |
+| LaraTempl | v0.1.3 |
 | Tailwind CSS / Vite | Tailwind v4.3.3 with Vite Plus 1.8.0 |
 | HTMX | v2.0.11 |
 

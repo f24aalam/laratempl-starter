@@ -9,7 +9,7 @@ These notes record the installer's dependency baseline and upstream behavior. Th
 | Go | 1.27.5 | `go.mod` minimum and the toolchain used for verification |
 | Laravel Go | v0.5.0 | The installer accepts stable v0.5.x releases |
 | Official Laravel CLI | v0.5.5 | Creates the app, forwards commands, and returns exit status |
-| LaraTempl | v0.1.2 | Includes the `RenderWithErrors` API used by the scaffold |
+| LaraTempl | v0.1.3 | Targets Laravel Go v0.5.0 and includes `RenderWithErrors` |
 | templ | v0.3.1118 | Go tool dependency recorded in the generated app |
 | shadcn-templ | v2.0.2 | Go tool dependency; bundles component scripts at install time |
 | Node.js / npm | 22.24.0 / 10.9.9 | Node 25.2.1 fails the template's engine range |
@@ -140,4 +140,4 @@ The production Vite build emits a Rolldown warning for `node_modules/htmx.org/di
 
 ## LaraTempl release dependency
 
-The scaffold pins [LaraTempl v0.1.2](https://github.com/f24aalam/laratempl/releases/tag/v0.1.2) for `RenderWithErrors`. The full installation test exercises the tagged module without a local LaraTempl replacement.
+The scaffold pins [LaraTempl v0.1.3](https://github.com/f24aalam/laratempl/releases/tag/v0.1.3) for Laravel Go v0.5.x. The full installation test exercises the tagged module without a local LaraTempl replacement.

@@ -184,8 +184,8 @@ func TestFreshApplicationInstall(t *testing.T) {
 	run(t, app, "go", "build", "./...")
 
 	module := run(t, app, "go", "list", "-m", "-f", "{{.Version}}{{with .Replace}} => {{.Path}}{{end}}", "github.com/f24aalam/laratempl")
-	if got := strings.TrimSpace(module); got != "v0.1.2" {
-		t.Fatalf("expected published LaraTempl v0.1.2, got %q", got)
+	if got := strings.TrimSpace(module); got != "v0.1.3" {
+		t.Fatalf("expected published LaraTempl v0.1.3, got %q", got)
 	}
 
 	again := run(t, app, cli, "laratempl-starter:install")
